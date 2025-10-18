@@ -14,7 +14,10 @@ import static a_star_algorithm.helper.Heuristics.*;
 public class AStarSearch {
     public static void main(String[] args) {
         try {
-            String[] files = {"a_star_files/example1.txt", "a_star_files/example2.txt"};
+            String[] files = {
+                    "src/a_star_algorithm/a_star_files/astar_medium.txt",
+                    "src/a_star_algorithm/a_star_files/astar_small.txt"
+            };
             for (String file : files) {
                 System.out.println("======================================");
                 System.out.println("Processing file: " + file);

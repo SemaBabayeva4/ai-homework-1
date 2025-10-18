@@ -1,6 +1,6 @@
 package csp_coloring_algorithm.helper;
 
-import csp_coloring_algorithm.CSPColoring;
+import csp_coloring_algorithm.modul.ParsedGraph;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -8,7 +8,7 @@ import java.nio.file.Paths;
 import java.util.*;
 
 public class Parser {
-    public static CSPColoring parseFile(String filename) throws IOException {
+    public static ParsedGraph parseFile(String filename) throws IOException {
         List<String> lines = Files.readAllLines(Paths.get(filename));
         int colors = -1;
         Map<Integer, Set<Integer>> tmpAdj = new HashMap<>();
@@ -42,23 +42,24 @@ public class Parser {
         }
         if (colors == -1) throw new IllegalArgumentException("no colors line");
 
-        CSPColoring c = new CSPColoring();
-        c.k = colors;
+
+        Map<Integer, Set<Integer>> adj = new HashMap<>();
+        Map<Integer, Set<Integer>> domains = new HashMap<>();
 
         for (Map.Entry<Integer, Set<Integer>> e : tmpAdj.entrySet()) {
             int node = e.getKey();
-            c.adj.put(node, new HashSet<>(e.getValue()));
+            adj.put(node, new HashSet<>(e.getValue()));
         }
 
         // If no edges provided, tmpAdj may be empty. Then there are no variables.
         // The problem statement expects variables = vertices present in any edge.
         // If none, it's trivially solvable (no variables); we'll print empty mapping.
         // Initialize domains for all variables seen in adj
-        for (int v : c.adj.keySet()) {
+        for (int v : adj.keySet()) {
             Set<Integer> dom = new LinkedHashSet<>();
             for (int color = 1; color <= colors; color++) dom.add(color);
-            c.domains.put(v, dom);
+            domains.put(v, dom);
         }
-        return c;
+        return new ParsedGraph(adj, colors, domains);
     }
 }

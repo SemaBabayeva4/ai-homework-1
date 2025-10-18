@@ -1,25 +1,27 @@
 package csp_coloring_algorithm.solver;
 
-import csp_coloring_algorithm.CSPColoring;
 import csp_coloring_algorithm.modul.Arc;
 
 import java.util.*;
 
 public class CSPBacktracker {
-    private final CSPColoring csp;
+    public final Map<Integer, Integer> assignment = new HashMap<>();
+    public final Map<Integer, Set<Integer>> adj = new HashMap<>();
+    public final Map<Integer, Set<Integer>> domains = new HashMap<>();
     private final DomainManager domainManager;
     private final AC3 ac3;
 
-    public CSPBacktracker(CSPColoring csp) {
-        this.csp = csp;
-        this.domainManager = new DomainManager(csp);
-        this.ac3 = new AC3(csp, domainManager);
+    public CSPBacktracker(Map<Integer, Integer> assignment,
+                          Map<Integer, Set<Integer>> adj,
+                          Map<Integer, Set<Integer>> domain) {
+        this.domainManager = new DomainManager(assignment, domain);
+        this.ac3 = new AC3(adj, domains, domainManager);
     }
 
     public boolean solve() {
         Deque<Arc> q = new ArrayDeque<>();
-        for (int x : csp.adj.keySet()) {
-            for (int y : csp.adj.get(x)) q.add(new Arc(x, y));
+        for (int x : adj.keySet()) {
+            for (int y : adj.get(x)) q.add(new Arc(x, y));
         }
         if (!ac3.enforceConsistency(q)) {
             domainManager.undoAllTrail();
@@ -29,25 +31,25 @@ public class CSPBacktracker {
     }
 
     private boolean backtrack() {
-        if (csp.assignment.size() == csp.domains.size()) return true;
+        if (assignment.size() == domains.size()) return true;
 
         Integer var = selectMRV();
         if (var == null) return false;
         int checkpoint = domainManager.trailSize();
 
         for (int val : orderLCV(var)) {
-            if (!csp.domains.get(var).contains(val)) continue;
+            if (!domains.get(var).contains(val)) continue;
             domainManager.assignValue(var, val);
 
             Deque<Arc> q = new ArrayDeque<>();
-            for (int nb : csp.adj.getOrDefault(var, Collections.emptySet()))
+            for (int nb : adj.getOrDefault(var, Collections.emptySet()))
                 q.add(new Arc(nb, var));
 
             if (ac3.enforceConsistency(q) && backtrack())
                 return true;
 
             domainManager.undoToCheckpoint(checkpoint);
-            csp.assignment.remove(var);
+            assignment.remove(var);
         }
 
         return false;
@@ -56,9 +58,9 @@ public class CSPBacktracker {
     private Integer selectMRV() {
         Integer bestVar = null;
         int bestSize = Integer.MAX_VALUE;
-        for (int v : csp.domains.keySet()) {
-            if (csp.assignment.containsKey(v)) continue;
-            int size = csp.domains.get(v).size();
+        for (int v : domains.keySet()) {
+            if (assignment.containsKey(v)) continue;
+            int size = domains.get(v).size();
             if (size < bestSize) {
                 bestSize = size;
                 bestVar = v;
@@ -68,10 +70,10 @@ public class CSPBacktracker {
     }
 
     private List<Integer> orderLCV(int var) {
-        List<Integer> vals = new ArrayList<>(csp.domains.get(var));
+        List<Integer> vals = new ArrayList<>(domains.get(var));
         vals.sort(Comparator.comparingInt(val ->
-                (int) csp.adj.getOrDefault(var, Set.of()).stream()
-                        .filter(nb -> csp.domains.get(nb).contains(val))
+                (int) adj.getOrDefault(var, Set.of()).stream()
+                        .filter(nb -> domains.get(nb).contains(val))
                         .count()));
         return vals;
     }
